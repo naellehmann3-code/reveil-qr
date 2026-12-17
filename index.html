@@ -12606,10 +12606,15 @@ setInterval(() => {
 // --- Sonnerie + scan ---
 let stream, scanTimer;
 function ring(hm){
-  ringing = true; $('ringTime').textContent = hm; $('ring').classList.add('on');
+  ringing = true; store.set('ringing', hm); // survit au rechargement : seul le scan efface
+  document.querySelector('main').inert = true; // boutons de l'appli inaccessibles derrière l'écran orange
+  $('ringTime').textContent = hm; $('ring').classList.add('on');
   $('scanMsg').textContent = '';
-  startSound(); openCam();
+  // après un rechargement le navigateur exige un toucher avant de jouer du son
+  if(ctx) startSound(); else addEventListener('pointerdown', async () => { await audio(); if(ringing) startSound(); }, {once:true});
+  openCam();
 }
+addEventListener('beforeunload', e => { if(ringing){ e.preventDefault(); e.returnValue = ''; } });
 async function openCam(){
   try{
     stream = await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'}});
@@ -12634,10 +12639,13 @@ function scan(){
 function dismiss(){
   clearTimeout(scanTimer); stopSound();
   stream?.getTracks().forEach(t=>t.stop());
-  ringing = false; $('ring').classList.remove('on');
+  ringing = false; store.set('ringing', ''); document.querySelector('main').inert = false;
+  $('ring').classList.remove('on');
   $('status').textContent = `Bien joué, réveil arrêté ! Toujours armé pour demain ${$('time').value}.`;
 }
 window.__reveil = {ring, get secret(){return secret}}; // pour le test automatisé
+const pending = store.get('ringing');
+if(pending){ armed = true; keepAwake(); ring(pending); }
 showStatus();
 }
 </script>
