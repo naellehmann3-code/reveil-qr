@@ -12517,6 +12517,7 @@ $('print').onclick = () => window.print();
 let ctx, gain, customBlob, customBuf, playing = [], loopTimer;
 // crée/réveille l'audio ; doit être appelé depuis un clic (règle d'autoplay des navigateurs)
 async function audio(){
+  if(navigator.audioSession) navigator.audioSession.type = 'playback'; // iPhone : sonne même en mode silencieux
   if(!ctx){ ctx = new (window.AudioContext||window.webkitAudioContext)(); gain = ctx.createGain(); gain.connect(ctx.destination); }
   gain.gain.value = +$('vol').value;
   await ctx.resume();
